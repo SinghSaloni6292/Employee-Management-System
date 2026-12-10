@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
 import logging
+from pathlib import Path
 import time
 from typing import Any
 
 from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from app.api.routes import employees, health
@@ -126,6 +128,17 @@ async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONRespons
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": "An unexpected internal server error occurred."},
     )
+
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def serve_dashboard() -> FileResponse:
+    """Serve the user-friendly Employee Management System web dashboard."""
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 app.include_router(health.router)

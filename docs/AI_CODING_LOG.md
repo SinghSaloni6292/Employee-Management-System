@@ -61,6 +61,10 @@ The project was planned and implemented incrementally across six distinct steps 
 - **Observation:** Running `docker compose exec api pytest` failed with `AttributeError: module 'app' has no attribute 'dependency_overrides'` because `import app.models` appeared after `from app.main import app`, overwriting `app` with the top-level package module.
 - **Resolution:** Imported `app.models` before `app.main` and aliased `from app.main import app as fastapi_app` in `tests/conftest.py`.
 
-### Issue 8: Local Environment Tooling Gap
+### Issue 8: Developer-Only Swagger UI vs End-User Dashboard
+- **Observation:** Swagger UI (`/docs`) is built for developers/API testing, whereas non-technical users and viewers benefit from a clean visual dashboard.
+- **Resolution:** Added a responsive Web Dashboard (`app/static/index.html`, `styles.css`, `app.js`) served directly from FastAPI at `GET /`, supporting visual employee creation, editing, deletion, department/designation filtering, pagination, CSV export, and live database health status while keeping `/docs` intact.
+
+### Issue 9: Local Environment Tooling Gap
 - **Observation:** During implementation in the Windows workspace (`d:\New folder`), `git`, `docker`, and `python` were not installed natively in the host PATH/sandbox, so automated container build/startup and `pytest` execution could not be run directly from the host terminal.
 - **Next Step:** Run `docker compose up --build -d` and `docker compose exec api pytest` in a Docker-enabled environment (or WSL with Docker Desktop integration enabled) to verify live container execution and test results.

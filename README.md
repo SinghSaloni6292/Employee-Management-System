@@ -106,9 +106,10 @@ docker compose up --build -d
 
 Docker Compose waits for the PostgreSQL container (`ems_postgres`) to pass `pg_isready` before starting the API container (`ems_api`).
 
-### 3. Access Swagger UI & Logs
+### 3. Access Web Dashboard, Swagger UI & Logs
 
-- **Swagger UI:** `http://localhost:8000/docs`
+- **Web Dashboard (User UI):** `http://localhost:8000/`
+- **Swagger UI (Developer API Docs):** `http://localhost:8000/docs`
 - **ReDoc:** `http://localhost:8000/redoc`
 - **Health Check:** `http://localhost:8000/health`
 - **View logs:**

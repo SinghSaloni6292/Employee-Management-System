@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">EM</div>
+        <div>
+          <h1>Employee Management System</h1>
+          <p class="subtitle">Manage staff records, departments, compensation, and CSV exports</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="healthBadge" class="health-badge checking" title="PostgreSQL connection status">
+          <span class="dot"></span>
+          <span id="healthText">Checking system...</span>
+        </span>
+        <a href="/docs" target="_blank" rel="noopener" class="btn btn-ghost">API Docs</a>
+        <button id="exportBtn" type="button" class="btn btn-secondary">Export CSV</button>
+        <button id="addEmployeeBtn" type="button" class="btn btn-primary">+ Add Employee</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="stats-grid" aria-label="Summary metrics">
+        <article class="stat-card">
+          <span class="stat-label">Matching Employees</span>
+          <strong id="statTotal" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Showing on Page</span>
+          <strong id="statShowing" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Current Page</span>
+          <strong id="statPage" class="stat-value">1 / 1</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Active Filter</span>
+          <strong id="statFilter" class="stat-value stat-muted">None</strong>
+        </article>
+      </section>
+
+      <section class="panel">
+        <form id="filterForm" class="filter-bar">
+          <div class="field-group">
+            <label for="filterDepartment">Department</label>
+            <input
+              id="filterDepartment"
+              type="text"
+              placeholder="e.g. Engineering, HR"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field-group">
+            <label for="filterDesignation">Designation</label>
+            <input
+              id="filterDesignation"
+              type="text"
+              placeholder="e.g. Backend Engineer"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field-group field-small">
+            <label for="pageSizeSelect">Rows / Page</label>
+            <select id="pageSizeSelect">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+          <div class="filter-buttons">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <button id="resetFilterBtn" type="button" class="btn btn-ghost">Reset</button>
+          </div>
+        </form>
+
+        <div class="table-wrapper">
+          <table class="employee-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Designation</th>
+                <th>Salary</th>
+                <th>Joining Date</th>
+                <th class="actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="employeeTableBody">
+              <tr>
+                <td colspan="7" class="empty-cell">Loading employees...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <span id="paginationInfo" class="pagination-info">Showing 0 records</span>
+          <div class="pagination-controls">
+            <button id="prevPageBtn" type="button" class="btn btn-ghost" disabled>Previous</button>
+            <span id="pageIndicator" class="page-indicator">Page 1 of 1</span>
+            <button id="nextPageBtn" type="button" class="btn btn-ghost" disabled>Next</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Employee Modal -->
+  <div id="employeeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Employee</h2>
+        <button id="closeModalBtn" type="button" class="icon-close" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div id="formErrorBanner" class="error-banner hidden" role="alert"></div>
+
+      <form id="employeeForm" class="modal-form">
+        <input id="employeeIdInput" type="hidden" />
+
+        <div class="form-grid">
+          <div class="field-group">
+            <label for="nameInput">Full Name *</label>
+            <input id="nameInput" type="text" required maxlength="255" placeholder="Alice Johnson" />
+          </div>
+
+          <div class="field-group">
+            <label for="emailInput">Email Address *</label>
+            <input id="emailInput" type="email" required maxlength="255" placeholder="alice@company.com" />
+          </div>
+
+          <div class="field-group">
+            <label for="departmentInput">Department *</label>
+            <input id="departmentInput" type="text" required maxlength="100" placeholder="Engineering" />
+          </div>
+
+          <div class="field-group">
+            <label for="designationInput">Designation *</label>
+            <input id="designationInput" type="text" required maxlength="100" placeholder="Backend Engineer" />
+          </div>
+
+          <div class="field-group">
+            <label for="salaryInput">Salary (Annual) *</label>
+            <input id="salaryInput" type="number" step="0.01" min="0.01" required placeholder="85000.00" />
+          </div>
+
+          <div class="field-group">
+            <label for="joiningDateInput">Joining Date *</label>
+            <input id="joiningDateInput" type="date" required />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="cancelModalBtn" type="button" class="btn btn-ghost">Cancel</button>
+          <button id="saveEmployeeBtn" type="submit" class="btn btn-primary">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="deleteModalTitle">Delete Employee</h2>
+        <button id="closeDeleteBtn" type="button" class="icon-close" aria-label="Close modal">&times;</button>
+      </div>
+      <p id="deleteMessage" class="delete-message">
+        Are you sure you want to delete this employee? This action cannot be undone.
+      </p>
+      <div class="modal-footer">
+        <button id="cancelDeleteBtn" type="button" class="btn btn-ghost">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
